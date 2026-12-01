@@ -55,10 +55,10 @@
     - name: Pre-check | no HA service is in a bad state, all LRMs active
       shell: |
         set -o pipefail
-        if ha-manager status | grep -E '^service ' | grep -Eq 'freeze|error|fence|recovery'; then
+        if ha-manager status | grep -E '^service ' | grep -E 'freeze|error|fence|recovery' > /dev/null; then
           echo "HA services not in a clean state"; ha-manager status; exit 1
         fi
-        if ha-manager status | grep -E '^lrm ' | grep -vq '(active'; then
+        if ha-manager status | grep -E '^lrm ' | grep -v '(active' > /dev/null; then
           echo "An LRM is not active"; ha-manager status; exit 1
         fi
       args:
@@ -124,7 +124,7 @@
           if [ "$STATE" != "started" ]; then
             echo "vm:${VMID} state is ${STATE}, not relocating"; continue
           fi
-          # Nodes already hosting another GPU VM (same iGPU, can't share)
+          # Nodes already hosting another GPU VM (same iGPU, cannot share)
           OCCUPIED=""
           for OTHER in $GPU_VMS; do
             if [ "$OTHER" != "$VMID" ]; then
@@ -143,7 +143,7 @@
           ha-manager crm-command relocate vm:${VMID} ${TARGET}
           for n in $(seq 1 60); do
             sleep 5
-            if ha-manager status | grep -Eq "^service vm:${VMID} \(${TARGET}, started\)"; then
+            if ha-manager status | grep -E "^service vm:${VMID} \(${TARGET}, started\)" > /dev/null; then
               echo "vm:${VMID} started on ${TARGET}"; break
             fi
             if [ "$n" -eq 60 ]; then
